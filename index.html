@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Programa de Aceleración Digital</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- ENCABEZADO PRINCIPAL -->
+    <header class="header">
+        <div class="header-content">
+            <div class="header-top">
+                <div>
+                    <h1 class="main-title">Programa de Aceleración Digital</h1>
+                    <p class="header-subtitle">Aprende las habilidades digitales del futuro</p>
+                </div>
+                <button class="logout-button" onclick="handleLogout()">Cerrar Sesión</button>
+            </div>
+
+            <!-- BARRA DE PROGRESO -->
+            <div class="progress-section">
+                <div class="progress-label">
+                    <span>Tu Progreso:</span>
+                    <span id="progressPercentage" class="progress-percentage">0%</span>
+                </div>
+                <div class="progress-bar-container">
+                    <div id="progressBar" class="progress-bar-fill"></div>
+                </div>
+                <p class="progress-info">Completa los módulos para desbloquear nuevas funciones</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- SECCIÓN PRINCIPAL CON DOS VISTAS -->
+    <main class="main-container">
+        
+        <!-- VISTA 1: GRID DE MÓDULOS (se muestra al inicio) -->
+        <section id="modulesView" class="modules-section">
+            <div class="modules-grid">
+                <!-- Módulo 1 -->
+                <div class="module-card" data-module="ecommerce">
+                    <div class="card-icon">🛒</div>
+                    <h2>Ecommerce & CRM</h2>
+                    <p>Plataformas de venta online y gestión de clientes</p>
+                    <label class="checkbox-container">
+                        <input type="checkbox" class="module-checkbox" data-module="ecommerce" onchange="updateProgress()">
+                        <span class="checkmark"></span>
+                        Marcar como completado
+                    </label>
+                </div>
+
+                <!-- Módulo 2 -->
+                <div class="module-card" data-module="marketing">
+                    <div class="card-icon">📊</div>
+                    <h2>Marketing Digital</h2>
+                    <p>Estrategias digitales y campañas efectivas</p>
+                    <label class="checkbox-container">
+                        <input type="checkbox" class="module-checkbox" data-module="marketing" onchange="updateProgress()">
+                        <span class="checkmark"></span>
+                        Marcar como completado
+                    </label>
+                </div>
+
+                <!-- Módulo 3 -->
+                <div class="module-card" data-module="softskills">
+                    <div class="card-icon">🤝</div>
+                    <h2>Soft Skills</h2>
+                    <p>Habilidades blandas para profesionales</p>
+                    <label class="checkbox-container">
+                        <input type="checkbox" class="module-checkbox" data-module="softskills" onchange="updateProgress()">
+                        <span class="checkmark"></span>
+                        Marcar como completado
+                    </label>
+                </div>
+
+                <!-- Módulo 4 -->
+                <div class="module-card" data-module="design">
+                    <div class="card-icon">🎨</div>
+                    <h2>Experience Design</h2>
+                    <p>Diseño de experiencias de usuario</p>
+                    <label class="checkbox-container">
+                        <input type="checkbox" class="module-checkbox" data-module="design" onchange="updateProgress()">
+                        <span class="checkmark"></span>
+                        Marcar como completado
+                    </label>
+                </div>
+
+                <!-- Módulo 5 -->
+                <div class="module-card" data-module="analytics">
+                    <div class="card-icon">📈</div>
+                    <h2>Analítica Avanzada</h2>
+                    <p>Datos y análisis para tomar decisiones</p>
+                    <label class="checkbox-container">
+                        <input type="checkbox" class="module-checkbox" data-module="analytics" onchange="updateProgress()">
+                        <span class="checkmark"></span>
+                        Marcar como completado
+                    </label>
+                </div>
+
+                <!-- Módulo 6 -->
+                <div class="module-card" data-module="genai">
+                    <div class="card-icon">🤖</div>
+                    <h2>GenAI</h2>
+                    <p>Inteligencia Artificial Generativa</p>
+                    <label class="checkbox-container">
+                        <input type="checkbox" class="module-checkbox" data-module="genai" onchange="updateProgress()">
+                        <span class="checkmark"></span>
+                        Marcar como completado
+                    </label>
+                </div>
+
+                <!-- Módulo 7 -->
+                <div class="module-card" data-module="advertising">
+                    <div class="card-icon">📢</div>
+                    <h2>Digital Advertising</h2>
+                    <p>Publicidad digital y SEM</p>
+                    <label class="checkbox-container">
+                        <input type="checkbox" class="module-checkbox" data-module="advertising" onchange="updateProgress()">
+                        <span class="checkmark"></span>
+                        Marcar como completado
+                    </label>
+                </div>
+
+                <!-- Módulo 8 -->
+                <div class="module-card" data-module="channels">
+                    <div class="card-icon">📱</div>
+                    <h2>Canales Digitales</h2>
+                    <p>Estrategia omnicanal</p>
+                    <label class="checkbox-container">
+                        <input type="checkbox" class="module-checkbox" data-module="channels" onchange="updateProgress()">
+                        <span class="checkmark"></span>
+                        Marcar como completado
+                    </label>
+                </div>
+
+                <!-- Módulo 9 -->
+                <div class="module-card" data-module="growth">
+                    <div class="card-icon">🚀</div>
+                    <h2>Growth Hacking</h2>
+                    <p>Estrategias de crecimiento acelerado</p>
+                    <label class="checkbox-container">
+                        <input type="checkbox" class="module-checkbox" data-module="growth" onchange="updateProgress()">
+                        <span class="checkmark"></span>
+                        Marcar como completado
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 2: DETALLE DEL MÓDULO CON VIDEO (se muestra al hacer clic) -->
+        <section id="moduleDetailView" class="module-detail-section" style="display: none;">
+            <button class="back-button" onclick="showModulesView()">← Volver</button>
+            
+            <div class="module-detail-content">
+                <h2 id="moduleTitle" class="module-title">Título del Módulo</h2>
+                
+                <div class="video-container">
+                    <iframe 
+                        id="videoIframe"
+                        width="100%" 
+                        height="600" 
+                        src="" 
+                        title="Video del módulo"
+                        frameborder="0" 
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                        allowfullscreen>
+                    </iframe>
+                </div>
+
+                <div class="module-description">
+                    <h3>Descripción del módulo</h3>
+                    <p id="moduleDescription">Descripción del contenido del módulo...</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER (pie de página) -->
+    <footer class="footer">
+        <p>&copy; 2026 Programa de Aceleración Digital. Todos los derechos reservados.</p>
+    </footer>
+
+    <!-- Cargar el archivo JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
