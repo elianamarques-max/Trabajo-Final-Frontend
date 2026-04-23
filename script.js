@@ -1,10 +1,10 @@
 /* ============================================
-   CONSTANTES Y CONFIGURACIÓN
+   CONFIGURACIÓN
    ============================================ */
 
 const TOTAL_MODULES = 9;
-const PROGRESS_PER_MODULE = Math.round(100 / TOTAL_MODULES);
-const API_BASE_URL = 'http://localhost:5001/api'; // URL del backend (puerto 5001)
+const API_URL = 'https://identitytoolkit.googleapis.com/v1/accounts';
+let currentUser = null;
 
 /* ============================================
    DATOS DE LOS MÓDULOS
@@ -59,390 +59,215 @@ const modulesData = {
 };
 
 /* ============================================
-   FUNCIONES DE AUTENTICACIÓN (LOGIN)
+   AUTENTICACIÓN CON IDENTITY PLATFORM
    ============================================ */
 
-/**
- * Maneja el envío del formulario de login
- */
-async function handleLogin(event) {
+window.switchAuthTab = function(tab) {
+    document.querySelectorAll('.auth-tab').forEach(btn => btn.classList.remove('active'));
+    document.querySelector(`[onclick="switchAuthTab('${tab}')"]`).classList.add('active');
+    document.getElementById('loginForm')?.classList.remove('active');
+    document.getElementById('registerForm')?.classList.remove('active');
+    if (tab === 'login') {
+        document.getElementById('loginForm')?.classList.add('active');
+    } else if (tab === 'register') {
+        document.getElementById('registerForm')?.classList.add('active');
+    }
+};
+
+window.handleRegister = async function(event) {
     event.preventDefault();
+    const name = document.getElementById('registerName').value.trim();
+    const email = document.getElementById('registerEmail').value.trim();
+    const password = document.getElementById('registerPassword').value;
+    const passwordConfirm = document.getElementById('registerPasswordConfirm').value;
+    const errorMsg = document.getElementById('registerErrorMessage');
+    const successMsg = document.getElementById('registerSuccessMessage');
     
-    const email = document.getElementById('email').value;
-    const password = document.getElementById('password').value;
-    const errorMessage = document.getElementById('errorMessage');
+    if (password !== passwordConfirm) {
+        errorMsg.textContent = '❌ Las contraseñas no coinciden';
+        errorMsg.style.display = 'block';
+        successMsg.style.display = 'none';
+        return;
+    }
     
     try {
-        const response = await fetch(`${API_BASE_URL}/login`, {
+        const response = await fetch(`${API_URL}:signUp?key=${window.GOOGLE_API_KEY}`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 email: email,
-                contrasena: password
+                password: password,
+                returnSecureToken: true
             })
         });
         
         const data = await response.json();
         
-        if (response.ok) {
-            // Guardar token y usuario en localStorage
-            localStorage.setItem('token', data.token);
-            localStorage.setItem('user', JSON.stringify(data.usuario));
-            localStorage.setItem('moduleProgress', JSON.stringify({})); // Resetear progreso local
-            
-            // Redirigir a index.html
-            window.location.href = 'index.html';
-        } else {
-            // Mostrar error
-            errorMessage.textContent = '❌ ' + (data.mensaje || 'Error al iniciar sesión');
-            errorMessage.style.display = 'block';
-            document.getElementById('password').value = '';
-        }
-    } catch (error) {
-        console.error('Error en login:', error);
-        errorMessage.textContent = '❌ Error de conexión con el servidor';
-        errorMessage.style.display = 'block';
-    }
-}
-
-/**
- * Verifica si el usuario está autenticado
- */
-async function checkAuthentication() {
-    const token = localStorage.getItem('token');
-    const user = localStorage.getItem('user');
-    
-    // Si estamos en la página de index.html y no hay token, redirigir a login
-    if (window.location.pathname.includes('index.html')) {
-        if (!token) {
-            window.location.href = 'login.html';
-            return;
+        if (!response.ok) {
+            throw new Error(data.error?.message || 'Error al registrar');
         }
         
-        // Verificar que el token sea válido con el backend
-        try {
-            const response = await fetch(`${API_BASE_URL}/verificar-token`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
-            });
-            
-            if (!response.ok) {
-                // Token inválido o expirado
-                localStorage.removeItem('token');
-                localStorage.removeItem('user');
-                window.location.href = 'login.html';
-            }
-        } catch (error) {
-            console.warn('No se pudo verificar token con el servidor:', error);
-            // Permitir continuar con token local en caso de problemas de conexión
+        localStorage.setItem('authToken', data.idToken);
+        localStorage.setItem('userId', data.localId);
+        localStorage.setItem('userName', name);
+        
+        successMsg.textContent = '✅ Cuenta creada exitosamente. Puedes iniciar sesión ahora.';
+        successMsg.style.display = 'block';
+        errorMsg.style.display = 'none';
+        document.getElementById('registerForm').reset();
+        
+        setTimeout(() => window.switchAuthTab('login'), 2000);
+        
+    } catch (error) {
+        console.error('Error:', error);
+        errorMsg.textContent = '❌ ' + (error.message || 'Error al crear la cuenta');
+        errorMsg.style.display = 'block';
+        successMsg.style.display = 'none';
+    }
+};
+
+window.handleLogin = async function(event) {
+    event.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const errorMsg = document.getElementById('loginErrorMessage');
+    
+    try {
+        const response = await fetch(`${API_URL}:signInWithPassword?key=${window.GOOGLE_API_KEY}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email: email,
+                password: password,
+                returnSecureToken: true
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(data.error?.message || 'Credenciales inválidas');
         }
+        
+        localStorage.setItem('authToken', data.idToken);
+        localStorage.setItem('userId', data.localId);
+        console.log('✓ Usuario autenticado:', email);
+        window.location.href = 'index.html';
+        
+    } catch (error) {
+        console.error('Error:', error);
+        errorMsg.textContent = '❌ ' + (error.message || 'Error al iniciar sesión');
+        errorMsg.style.display = 'block';
+        document.getElementById('loginPassword').value = '';
+    }
+};
+
+function checkAuthentication() {
+    const token = localStorage.getItem('authToken');
+    const isLoginPage = window.location.pathname.includes('login.html');
+    const isIndexPage = window.location.pathname.includes('index.html') || window.location.pathname.endsWith('/Trabajo Final/');
+    
+    if (!token && isIndexPage) {
+        window.location.href = 'login.html';
+    } else if (token && isLoginPage) {
+        window.location.href = 'index.html';
     }
 }
 
-/**
- * Cierra la sesión del usuario
- */
-function handleLogout() {
+window.handleLogout = function() {
     if (confirm('¿Estás seguro de que deseas cerrar sesión?')) {
-        localStorage.removeItem('user');
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('userId');
+        localStorage.removeItem('userName');
         window.location.href = 'login.html';
     }
-}
+};
 
 /* ============================================
-   FUNCIONES DE NAVEGACIÓN ENTRE VISTAS
+   NAVEGACIÓN ENTRE VISTAS
    ============================================ */
 
-/**
- * Muestra la vista de módulos (grid de tarjetas)
- */
-function showModulesView() {
+window.showModulesView = function() {
     const modulesView = document.getElementById('modulesView');
     const moduleDetailView = document.getElementById('moduleDetailView');
-    
     if (modulesView && moduleDetailView) {
         modulesView.style.display = 'block';
         moduleDetailView.style.display = 'none';
     }
-}
+};
 
-/**
- * Muestra la vista de detalle del módulo con el video
- */
-function showModuleDetail(moduleName) {
+window.showModuleDetail = function(moduleName) {
     const module = modulesData[moduleName];
-    
     if (!module) return;
     
     document.getElementById('moduleTitle').textContent = module.title;
     document.getElementById('moduleDescription').textContent = module.description;
-    
-    const videoUrl = `https://www.youtube.com/embed/${module.videoId}`;
-    document.getElementById('videoIframe').src = videoUrl;
+    document.getElementById('videoIframe').src = `https://www.youtube.com/embed/${module.videoId}`;
     
     const modulesView = document.getElementById('modulesView');
     const moduleDetailView = document.getElementById('moduleDetailView');
-    
     if (modulesView && moduleDetailView) {
         modulesView.style.display = 'none';
         moduleDetailView.style.display = 'block';
     }
-    
     window.scrollTo(0, 0);
-}
-
-/**
- * Guarda el progreso del usuario en el backend
- */
-async function guardarProgresoEnBackend(progressData) {
-    const token = localStorage.getItem('token');
-    
-    if (!token) {
-        return; // No hay autenticación
-    }
-    
-    const payloadProgress = {};
-    Object.keys(progressData).forEach(moduleName => {
-        payloadProgress[moduleName] = {
-            completado: true,
-            porcentaje: 100
-        };
-    });
-    
-    try {
-        const response = await fetch(`${API_BASE_URL}/progreso/guardar-todo`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({
-                progreso: payloadProgress
-            })
-        });
-        
-        if (!response.ok) {
-            console.warn('Error al guardar progreso en backend');
-        }
-    } catch (error) {
-        console.warn('Error de conexión al guardar progreso:', error);
-    }
-}
+};
 
 /* ============================================
-   FUNCIONES DE PROGRESO Y LOCALSTORAGE
+   PROGRESO CON LOCALSTORAGE
    ============================================ */
 
-/**
- * Obtiene el progreso guardado en localStorage
- */
-function getProgressFromStorage() {
-    const progressData = localStorage.getItem('moduleProgress');
-    return progressData ? JSON.parse(progressData) : {};
-}
-
-/**
- * Guarda el progreso en localStorage
- */
-function saveProgressToStorage(progressData) {
-    localStorage.setItem('moduleProgress', JSON.stringify(progressData));
-}
-
-/**
- * Carga el progreso guardado y actualiza los checkboxes
- */
-async function loadSavedProgress() {
-    const token = localStorage.getItem('token');
-    
-    let progressData = {};
-    
-    // Si hay token, intentar cargar del backend
-    if (token) {
-        try {
-            const response = await fetch(`${API_BASE_URL}/progreso`, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
-            });
-            
-            if (response.ok) {
-                const data = await response.json();
-                progressData = data.progreso;
-                console.log('✓ Progreso cargado desde el servidor');
-            }
-        } catch (error) {
-            console.warn('No se pudo cargar progreso del servidor:', error);
-            // Intentar cargar del localStorage como fallback
-            progressData = getProgressFromStorage();
-        }
-    } else {
-        // Sin token, cargar del localStorage
-        progressData = getProgressFromStorage();
-    }
-    
+function loadSavedProgress() {
+    const progressData = JSON.parse(localStorage.getItem('moduleProgress') || '{}');
     Object.keys(progressData).forEach(moduleName => {
         const checkbox = document.querySelector(`input[data-module="${moduleName}"]`);
-        if (checkbox && (progressData[moduleName] === true || progressData[moduleName].completado)) {
-            checkbox.checked = true;
-        }
+        if (checkbox) checkbox.checked = true;
     });
-    
     updateProgress();
 }
 
-/**
- * Actualiza la barra de progreso
- */
-async function updateProgress() {
+window.updateProgress = function() {
     const checkboxes = document.querySelectorAll('.module-checkbox:checked');
     const completedCount = checkboxes.length;
     const progressPercentage = Math.round((completedCount / TOTAL_MODULES) * 100);
     
-    // Actualizar barra visual
     const progressBar = document.getElementById('progressBar');
     const progressPercentageElement = document.getElementById('progressPercentage');
     
-    if (progressBar) {
-        progressBar.style.width = progressPercentage + '%';
-    }
+    if (progressBar) progressBar.style.width = progressPercentage + '%';
+    if (progressPercentageElement) progressPercentageElement.textContent = progressPercentage + '%';
     
-    if (progressPercentageElement) {
-        progressPercentageElement.textContent = progressPercentage + '%';
-    }
-    
-    // Guardar progreso localmente
     const progressData = {};
     checkboxes.forEach(checkbox => {
         progressData[checkbox.getAttribute('data-module')] = true;
     });
-    saveProgressToStorage(progressData);
+    localStorage.setItem('moduleProgress', JSON.stringify(progressData));
     
-    // Guardar en backend si hay token
-    const token = localStorage.getItem('token');
-    if (token) {
-        try {
-            await guardarProgresoEnBackend(progressData);
-        } catch (error) {
-            console.warn('No se pudo guardar progreso en backend:', error);
-        }
-    }
-    
-    // Mensaje de celebración si llegó al 100%
     if (progressPercentage === 100) {
-        showCelebration();
+        const msg = document.createElement('div');
+        msg.style.cssText = 'position:fixed;top:20px;right:20px;background:#4CAF50;color:white;padding:20px 30px;border-radius:8px;z-index:1000;box-shadow:0 4px 12px rgba(0,0,0,0.2)';
+        msg.textContent = '🎉 ¡Felicidades! ¡Completaste todos los módulos!';
+        document.body.appendChild(msg);
+        setTimeout(() => msg.remove(), 4000);
     }
-}
-
-/**
- * Muestra un mensaje de celebración cuando se completan todos los módulos
- */
-function showCelebration() {
-    // Crear un toast/notificación temporal
-    const message = document.createElement('div');
-    message.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background-color: #4CAF50;
-        color: white;
-        padding: 20px 30px;
-        border-radius: 8px;
-        font-weight: bold;
-        z-index: 1000;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-        animation: slideIn 0.3s ease;
-    `;
-    message.textContent = '🎉 ¡Felicidades! ¡Completaste todos los módulos!';
-    document.body.appendChild(message);
-    
-    // Eliminar el mensaje después de 4 segundos
-    setTimeout(() => {
-        message.style.animation = 'slideOut 0.3s ease';
-        setTimeout(() => message.remove(), 300);
-    }, 4000);
-}
+};
 
 /* ============================================
-   FUNCIONES AUXILIARES
-   ============================================ */
-
-/**
- * Actualiza el módulo con el video de YouTube
- */
-function updateModuleVideo(moduleName, newVideoId) {
-    if (modulesData[moduleName]) {
-        modulesData[moduleName].videoId = newVideoId;
-        console.log(`Video actualizado para: ${moduleName}`);
-    }
-}
-
-/**
- * Agrega un nuevo módulo
- */
-function addNewModule(key, data) {
-    modulesData[key] = data;
-    console.log(`Nuevo módulo agregado: ${data.title}`);
-}
-
-/* ============================================
-   ANIMACIONES CSS DINÁMICAS
-   ============================================ */
-
-// Agregar estilos para las animaciones de notificación
-const style = document.createElement('style');
-style.textContent = `
-    @keyframes slideIn {
-        from {
-            transform: translateX(400px);
-            opacity: 0;
-        }
-        to {
-            transform: translateX(0);
-            opacity: 1;
-        }
-    }
-    
-    @keyframes slideOut {
-        from {
-            transform: translateX(0);
-            opacity: 1;
-        }
-        to {
-            transform: translateX(400px);
-            opacity: 0;
-        }
-    }
-`;
-document.head.appendChild(style);
-
-/* ============================================
-   INICIALIZACIÓN AL CARGAR LA PÁGINA
+   INICIALIZACIÓN
    ============================================ */
 
 document.addEventListener('DOMContentLoaded', function() {
-    // Verificar autenticación
     checkAuthentication();
-    
-    // Cargar progreso guardado
     loadSavedProgress();
     
-    // Agregar eventos a las tarjetas de módulos
     const moduleCards = document.querySelectorAll('.module-card');
     moduleCards.forEach(card => {
         card.addEventListener('click', function(e) {
-            // No ejecutar si se hace clic en el checkbox
             if (e.target.type !== 'checkbox' && !e.target.classList.contains('checkmark')) {
-                const moduleName = this.getAttribute('data-module');
-                showModuleDetail(moduleName);
+                window.showModuleDetail(this.getAttribute('data-module'));
             }
         });
     });
     
     console.log('✅ Página cargada correctamente.');
-    console.log('📊 Progreso de módulos: ' + (getProgressFromStorage().length || 0) + ' completados');
 });

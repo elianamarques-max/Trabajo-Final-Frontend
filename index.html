@@ -182,7 +182,60 @@
         <p>&copy; 2026 Programa de Aceleración Digital. Todos los derechos reservados.</p>
     </footer>
 
-    <!-- Cargar el archivo JavaScript -->
-    <script src="script.js"></script>
+    <!-- ========================================
+         FIREBASE CONFIGURATION
+         ======================================== -->
+    <!-- Import Firebase SDK from CDN -->
+    <script type="module">
+        // PEGA TU CONFIGURACIÓN DE FIREBASE AQUÍ
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { 
+            signInWithEmailAndPassword, 
+            createUserWithEmailAndPassword, 
+            signOut, 
+            onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { 
+            collection, 
+            setDoc, 
+            getDoc, 
+            doc, 
+            updateDoc 
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_AUTH_DOMAIN",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_STORAGE_BUCKET",
+            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        window.auth = getAuth(app);
+        window.db = getFirestore(app);
+
+        // Exportar funciones de Firebase al scope global para que script.js las use
+        window.signInWithEmailAndPassword = signInWithEmailAndPassword;
+        window.createUserWithEmailAndPassword = createUserWithEmailAndPassword;
+        window.signOut = signOut;
+        window.onAuthStateChanged = onAuthStateChanged;
+        window.collection = collection;
+        window.setDoc = setDoc;
+        window.getDoc = getDoc;
+        window.doc = doc;
+        window.updateDoc = updateDoc;
+        
+        console.log("✅ Firebase initialized");
+        
+        // Cargar script.js DESPUÉS de que Firebase esté listo
+        const scriptElement = document.createElement('script');
+        scriptElement.src = 'script.js';
+        document.body.appendChild(scriptElement);
+    </script>
 </body>
 </html>
