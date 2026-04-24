@@ -3,7 +3,8 @@
    ============================================ */
 
 const TOTAL_MODULES = 9;
-const API_URL = 'https://identitytoolkit.googleapis.com/v1/accounts';
+const IDENTITY_API_URL = 'https://identitytoolkit.googleapis.com/v1/accounts';
+const BACKEND_API_URL = 'https://trabajo-final-marques-armas-backend-506160926608.europe-west1.run.app/api';
 let currentUser = null;
 
 /* ============================================
@@ -91,7 +92,7 @@ window.handleRegister = async function(event) {
     }
     
     try {
-        const response = await fetch(`${API_URL}:signUp?key=${window.GOOGLE_API_KEY}`, {
+        const response = await fetch(`${IDENTITY_API_URL}:signUp?key=${window.GOOGLE_API_KEY}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -133,7 +134,7 @@ window.handleLogin = async function(event) {
     const errorMsg = document.getElementById('loginErrorMessage');
     
     try {
-        const response = await fetch(`${API_URL}:signInWithPassword?key=${window.GOOGLE_API_KEY}`, {
+        const response = await fetch(`${IDENTITY_API_URL}:signInWithPassword?key=${window.GOOGLE_API_KEY}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
